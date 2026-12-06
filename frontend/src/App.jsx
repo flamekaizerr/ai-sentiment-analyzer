@@ -94,6 +94,7 @@ export default function App() {
             type="button"
             className="theme-toggle"
             onClick={toggleTheme}
+            aria-pressed={theme === 'dark'}
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
           >
             {theme === 'light' ? 'Dark mode' : 'Light mode'}

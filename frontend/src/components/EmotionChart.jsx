@@ -35,10 +35,12 @@ export default function EmotionChart({ result }) {
               </div>
               <div className="bar-track">
                 <div
-                  className="bar-fill"
+                  className={`bar-fill ${isTop ? 'is-top' : ''}`}
                   style={{
                     width: `${pct}%`,
-                    backgroundColor: EMOTION_BAR_COLORS[item.label] || 'var(--ink-secondary)',
+                    backgroundColor: isTop
+                      ? 'var(--accent)'
+                      : (EMOTION_BAR_COLORS[item.label] || 'var(--ink-secondary)'),
                   }}
                 />
               </div>

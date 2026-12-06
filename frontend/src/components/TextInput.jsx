@@ -35,7 +35,7 @@ export default function TextInput({ text, setText, onAnalyze, isLoading }) {
           <button
             key={i}
             type="button"
-            className="sample-chip"
+            className={`sample-chip ${text === s ? 'active' : ''}`}
             onClick={() => setText(s)}
             title={s}
           >
