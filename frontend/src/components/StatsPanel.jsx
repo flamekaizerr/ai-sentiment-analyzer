@@ -1,117 +1,115 @@
-import { Doughnut } from 'react-chartjs-2'
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
+const SENTIMENT_BAR_COLORS = {
+  positive: 'var(--pos-bar)',
+  negative: 'var(--neg-bar)',
+  neutral:  'var(--neu-bar)',
+}
 
-ChartJS.register(ArcElement, Tooltip, Legend)
+const EMOTION_BAR_COLORS = {
+  joy:      'var(--emo-joy)',
+  sadness:  'var(--emo-sadness)',
+  anger:    'var(--emo-anger)',
+  fear:     'var(--emo-fear)',
+  surprise: 'var(--emo-surprise)',
+  disgust:  'var(--emo-disgust)',
+  neutral:  'var(--emo-neutral)',
+}
 
 export default function StatsPanel({ stats }) {
   if (!stats || stats.total_analyses === 0) {
     return (
-      <div className="card">
-        <p className="card-title">Analytics Dashboard</p>
-        <div className="empty-state">
-          <div className="empty-state-icon">📊</div>
-          <p>Analyze some text to see your statistics here.</p>
+      <section className="panel">
+        <div className="panel-header">
+          <span className="panel-title">Analytics Summary</span>
         </div>
-      </div>
+        <div className="empty-state">
+          <p>Analyze text in the Analyze tab to populate summary statistics.</p>
+        </div>
+      </section>
     )
   }
 
-  const sentimentColors = {
-    positive: 'rgba(16, 185, 129, 0.8)',
-    negative: 'rgba(239, 68, 68, 0.8)',
-    neutral: 'rgba(99, 102, 241, 0.8)',
-  }
-
-  const sentLabels = Object.keys(stats.sentiment_distribution)
-  const sentData = Object.values(stats.sentiment_distribution)
-  const emoLabels = Object.keys(stats.emotion_distribution)
-  const emoData = Object.values(stats.emotion_distribution)
-
-  const emoColors = [
-    'rgba(251,191,36,0.8)', 'rgba(96,165,250,0.8)', 'rgba(239,68,68,0.8)',
-    'rgba(167,139,250,0.8)', 'rgba(251,146,60,0.8)', 'rgba(52,211,153,0.8)',
-    'rgba(148,163,184,0.8)',
-  ]
-
-  const doughnutOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'right',
-        labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12, padding: 12 },
-      },
-      tooltip: {
-        backgroundColor: 'rgba(18,18,26,0.95)',
-        borderColor: 'rgba(255,255,255,0.1)',
-        borderWidth: 1,
-        titleColor: '#f1f5f9',
-        bodyColor: '#94a3b8',
-      },
-    },
-  }
+  const sentEntries = Object.entries(stats.sentiment_distribution || {}).sort((a, b) => b[1] - a[1])
+  const emoEntries = Object.entries(stats.emotion_distribution || {}).sort((a, b) => b[1] - a[1])
+  const total = stats.total_analyses || 1
 
   return (
-    <div className="card">
-      <p className="card-title">Analytics Dashboard</p>
+    <section className="panel">
+      <div className="panel-header">
+        <span className="panel-title">Analytics Summary</span>
+      </div>
 
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-card-value">{stats.total_analyses}</div>
-          <div className="stat-card-label">Total Analyses</div>
+      <div className="stats-strip">
+        <div className="stats-strip-cell">
+          <div className="stats-strip-label">Total Analyses</div>
+          <div className="stats-strip-value">{stats.total_analyses}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-value">{stats.avg_word_count}</div>
-          <div className="stat-card-label">Avg Word Count</div>
+        <div className="stats-strip-cell">
+          <div className="stats-strip-label">Avg Word Count</div>
+          <div className="stats-strip-value">{stats.avg_word_count}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-value" style={{ textTransform: 'capitalize', fontSize: 20 }}>
-            {stats.most_common_sentiment}
-          </div>
-          <div className="stat-card-label">Top Sentiment</div>
+        <div className="stats-strip-cell">
+          <div className="stats-strip-label">Top Sentiment</div>
+          <div className="stats-strip-value">{stats.most_common_sentiment}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card-value" style={{ textTransform: 'capitalize', fontSize: 20 }}>
-            {stats.most_common_emotion}
-          </div>
-          <div className="stat-card-label">Top Emotion</div>
+        <div className="stats-strip-cell">
+          <div className="stats-strip-label">Top Emotion</div>
+          <div className="stats-strip-value">{stats.most_common_emotion}</div>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+      <div className="stats-distributions">
         <div>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>Sentiment Distribution</p>
-          <div style={{ height: 160 }}>
-            <Doughnut
-              data={{
-                labels: sentLabels,
-                datasets: [{
-                  data: sentData,
-                  backgroundColor: sentLabels.map(l => sentimentColors[l] || 'rgba(139,92,246,0.8)'),
-                  borderWidth: 0,
-                }],
-              }}
-              options={doughnutOptions}
-            />
+          <p className="dist-heading">Sentiment Distribution</p>
+          <div className="bar-list">
+            {sentEntries.map(([label, count]) => {
+              const pct = ((count / total) * 100).toFixed(1)
+              return (
+                <div key={label} className="bar-row">
+                  <div className="bar-row-meta">
+                    <span className="bar-row-name">{label}</span>
+                    <span className="bar-row-value">{count} ({pct}%)</span>
+                  </div>
+                  <div className="bar-track">
+                    <div
+                      className="bar-fill"
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: SENTIMENT_BAR_COLORS[label] || 'var(--ink-secondary)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
+
         <div>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>Emotion Distribution</p>
-          <div style={{ height: 160 }}>
-            <Doughnut
-              data={{
-                labels: emoLabels,
-                datasets: [{
-                  data: emoData,
-                  backgroundColor: emoColors.slice(0, emoLabels.length),
-                  borderWidth: 0,
-                }],
-              }}
-              options={doughnutOptions}
-            />
+          <p className="dist-heading">Emotion Distribution</p>
+          <div className="bar-list">
+            {emoEntries.map(([label, count]) => {
+              const pct = ((count / total) * 100).toFixed(1)
+              return (
+                <div key={label} className="bar-row">
+                  <div className="bar-row-meta">
+                    <span className="bar-row-name">{label}</span>
+                    <span className="bar-row-value">{count} ({pct}%)</span>
+                  </div>
+                  <div className="bar-track">
+                    <div
+                      className="bar-fill"
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: EMOTION_BAR_COLORS[label] || 'var(--ink-secondary)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
