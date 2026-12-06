@@ -1,31 +1,33 @@
-const EMOTION_EMOJI = {
-  joy: '😄', sadness: '😢', anger: '😠', fear: '😨',
-  surprise: '😲', disgust: '🤢', neutral: '😐',
-}
-
 function formatDate(iso) {
   return new Date(iso).toLocaleString(undefined, {
-    month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 
 export default function HistoryTable({ history, onDelete }) {
   if (!history || history.length === 0) {
     return (
-      <div className="card">
-        <p className="card-title">Analysis History</p>
-        <div className="empty-state">
-          <div className="empty-state-icon">📭</div>
-          <p>No analyses yet. Run your first analysis above!</p>
+      <section className="panel">
+        <div className="panel-header">
+          <span className="panel-title">Analysis History</span>
         </div>
-      </div>
+        <div className="empty-state">
+          <p>No analyses recorded yet. Run an analysis in the Analyze tab.</p>
+        </div>
+      </section>
     )
   }
 
   return (
-    <div className="card">
-      <p className="card-title">Analysis History ({history.length})</p>
+    <section className="panel">
+      <div className="panel-header">
+        <span className="panel-title">Analysis History</span>
+        <span className="tab-count">{history.length}</span>
+      </div>
+
       <div className="history-table-wrapper">
         <table className="history-table">
           <thead>
@@ -42,28 +44,26 @@ export default function HistoryTable({ history, onDelete }) {
           <tbody>
             {history.map((item) => (
               <tr key={item.id}>
-                <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{item.id}</td>
+                <td className="history-id">{item.id}</td>
                 <td>
                   <div className="history-text" title={item.text}>{item.text}</div>
                 </td>
                 <td>
-                  <span className={`sentiment-badge ${item.sentiment_label}`}>
-                    {item.sentiment_label === 'positive' ? '↑' : item.sentiment_label === 'negative' ? '↓' : '→'}{' '}
+                  <span className={`sentiment-pill ${item.sentiment_label}`}>
                     {item.sentiment_label}
                   </span>
                 </td>
                 <td>
-                  <span className="emotion-badge">
-                    {EMOTION_EMOJI[item.emotion_label] || '🤔'} {item.emotion_label}
-                  </span>
+                  <span className="emotion-tag">{item.emotion_label}</span>
                 </td>
-                <td>{item.word_count}</td>
-                <td style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{formatDate(item.created_at)}</td>
-                <td>
+                <td className="history-num">{item.word_count}</td>
+                <td className="history-date">{formatDate(item.created_at)}</td>
+                <td style={{ textAlign: 'right' }}>
                   <button
+                    type="button"
                     className="delete-btn"
                     onClick={() => onDelete(item.id)}
-                    title="Delete this record"
+                    title="Delete record"
                   >
                     Delete
                   </button>
@@ -73,6 +73,6 @@ export default function HistoryTable({ history, onDelete }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   )
 }

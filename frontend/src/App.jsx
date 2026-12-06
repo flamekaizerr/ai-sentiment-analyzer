@@ -15,6 +15,20 @@ export default function App() {
   const [isLoading, setLoading] = useState(false)
   const [error, setError]       = useState(null)
   const [activeTab, setTab]     = useState('analyze')
+  const [theme, setTheme]       = useState(() => {
+    try {
+      return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
+    } catch {
+      return 'light'
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    try {
+      localStorage.setItem('theme', theme)
+    } catch { /* ignore */ }
+  }, [theme])
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -44,9 +58,8 @@ export default function App() {
       const { data } = await analyzeText(text)
       setResult(data)
       await Promise.all([fetchHistory(), fetchStats()])
-      // Switch to results view on mobile
     } catch (err) {
-      const msg = err?.response?.data?.detail || 'Failed to connect to the backend. Make sure the FastAPI server is running on port 8000.'
+      const msg = err?.response?.data?.detail || 'Failed to connect to the backend. Verify that the API server is running on port 8000.'
       setError(msg)
     } finally {
       setLoading(false)
@@ -57,8 +70,7 @@ export default function App() {
     try {
       await deleteHistoryItem(id)
       await Promise.all([fetchHistory(), fetchStats()])
-      // If deleted result matches current result, clear it
-      if (result && history.find(h => h.id === id && h.text === result.text)) {
+      if (result && history.find((h) => h.id === id && h.text === result.text)) {
         setResult(null)
       }
     } catch {
@@ -66,54 +78,64 @@ export default function App() {
     }
   }
 
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
+  }
+
   return (
     <div className="app">
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <header className="header">
-        <div className="header-badge">
-          <span className="dot" />
-          Powered by HuggingFace Transformers
+      <header className="topbar">
+        <div className="topbar-brand">
+          <h1 className="topbar-title">Sentiment Analyzer</h1>
+          <p className="topbar-subtitle">Sentiment polarity, emotion breakdown, and named entity extraction</p>
         </div>
-        <h1>AI Sentiment Analyzer</h1>
-        <p>Real-time text analysis with state-of-the-art NLP models - sentiment, emotion & named entity recognition</p>
-        <div className="model-pills">
-          <span className="model-pill">cardiffnlp/twitter-roberta-base-sentiment</span>
-          <span className="model-pill">j-hartmann/emotion-english-distilroberta</span>
-          <span className="model-pill">dslim/bert-base-NER</span>
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+          >
+            {theme === 'light' ? 'Dark mode' : 'Light mode'}
+          </button>
         </div>
       </header>
 
-      {/* ── Tabs ───────────────────────────────────────────────────────── */}
-      <div className="tabs" role="tablist">
-        {['analyze', 'history', 'stats'].map((tab) => (
+      <nav className="tabs" role="tablist">
+        {[
+          { id: 'analyze', label: 'Analyze' },
+          { id: 'history', label: 'History', count: history.length },
+          { id: 'stats', label: 'Stats' },
+        ].map((tab) => (
           <button
-            key={tab}
-            id={`tab-${tab}`}
+            key={tab.id}
+            id={`tab-${tab.id}`}
             role="tab"
-            className={`tab ${activeTab === tab ? 'active' : ''}`}
-            onClick={() => setTab(tab)}
+            aria-selected={activeTab === tab.id}
+            className={`tab ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => setTab(tab.id)}
           >
-            {tab === 'analyze' && '🔍 '}
-            {tab === 'history' && '📋 '}
-            {tab === 'stats' && '📊 '}
-            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            <span>{tab.label}</span>
+            {typeof tab.count === 'number' && tab.count > 0 && (
+              <span className="tab-count">{tab.count}</span>
+            )}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {/* ── Error Banner ────────────────────────────────────────────────── */}
       {error && (
         <div className="error-banner" role="alert">
-          <span>⚠️</span>
           <span>{error}</span>
           <button
+            type="button"
+            className="error-dismiss"
             onClick={() => setError(null)}
-            style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
-          >✕</button>
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
-      {/* ── Analyze Tab ─────────────────────────────────────────────────── */}
       {activeTab === 'analyze' && (
         <>
           <TextInput
@@ -134,35 +156,32 @@ export default function App() {
           )}
 
           {!result && !isLoading && (
-            <div className="empty-state" style={{ padding: '64px 0' }}>
-              <div className="empty-state-icon">✨</div>
-              <p>Enter text above and click <strong>Analyze Text</strong> to get started</p>
+            <div className="empty-state empty-state-bordered">
+              <p>Enter text above or select a sample, then click Analyze text to inspect sentiment, emotion, and entities.</p>
             </div>
           )}
         </>
       )}
 
-      {/* ── History Tab ─────────────────────────────────────────────────── */}
       {activeTab === 'history' && (
         <HistoryTable history={history} onDelete={handleDelete} />
       )}
 
-      {/* ── Stats Tab ───────────────────────────────────────────────────── */}
       {activeTab === 'stats' && (
         <StatsPanel stats={stats} />
       )}
 
-      {/* ── Footer ─────────────────────────────────────────────────────── */}
       <footer className="footer">
-        <p>
-          Built with <a href="https://huggingface.co" target="_blank" rel="noreferrer">HuggingFace Transformers</a>
+        <div>
+          <a href="https://huggingface.co" target="_blank" rel="noreferrer">HuggingFace Transformers</a>
           {' · '}
           <a href="https://fastapi.tiangolo.com" target="_blank" rel="noreferrer">FastAPI</a>
           {' · '}
           <a href="https://react.dev" target="_blank" rel="noreferrer">React</a>
-          {' · '}
-          My Portfolio Project
-        </p>
+        </div>
+        <div className="footer-models">
+          twitter-roberta-base-sentiment · emotion-english-distilroberta · bert-base-NER
+        </div>
       </footer>
     </div>
   )
